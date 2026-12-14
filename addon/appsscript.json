@@ -1,0 +1,22 @@
+{
+  "timeZone": "Asia/Kolkata",
+  "runtimeVersion": "V8",
+  "exceptionLogging": "STACKDRIVER",
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/spreadsheets.currentonly",
+    "https://www.googleapis.com/auth/script.container.ui",
+    "https://www.googleapis.com/auth/script.external_request",
+    "https://www.googleapis.com/auth/userinfo.email"
+  ],
+  "urlFetchWhitelist": [
+    "https://script.google.com/"
+  ],
+  "addOns": {
+    "common": {
+      "name": "QA Bug Tracker (Sample)",
+      "logoUrl": "https://www.gstatic.com/images/icons/material/system/1x/bug_report_black_48dp.png",
+      "useLocaleFromApp": true
+    },
+    "sheets": {}
+  }
+}

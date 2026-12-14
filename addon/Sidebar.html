@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link rel="stylesheet" href="https://ssl.gstatic.com/docs/script/css/add-ons1.css">
+  <style>
+    body { padding: 12px; }
+    .plan { display:inline-block; padding:2px 8px; border-radius:10px; background:#e8f0fe; color:#1a73e8; font-size:11px; }
+    .stats td { padding: 2px 8px 2px 0; }
+    textarea { width: 100%; height: 70px; }
+    input[type=text], select { width: 100%; }
+    .err { color: #d93025; } .ok { color: #188038; }
+    .locked { opacity: .5; }
+  </style>
+</head>
+<body>
+  <div><b>QA Bug Tracker</b> <span id="plan" class="plan">…</span></div>
+
+  <h4>Log a bug</h4>
+  <div class="block form-group"><input type="text" id="title" placeholder="Title"></div>
+  <div class="block form-group"><textarea id="steps" placeholder="Steps to reproduce"></textarea></div>
+  <div class="block form-group"><select id="severity"></select></div>
+  <div class="block form-group"><select id="priority"></select></div>
+  <div class="block form-group"><input type="text" id="assignee" placeholder="Assigned to (e-mail)"></div>
+  <button class="action" id="save">Add bug</button>
+  <div id="msg"></div>
+
+  <h4>Summary</h4>
+  <table class="stats" id="stats"></table>
+
+  <h4>Bulk actions <span id="lockNote" style="font-size:11px"></span></h4>
+  <div id="bulk">
+    <select id="bulkStatus">
+      <option>In progress</option><option>Fixed</option><option>Retest</option><option>Closed</option><option>Reopened</option>
+    </select>
+    <button id="applyBulk">Set status of selected rows</button>
+    <button id="archive">Archive closed</button>
+  </div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const msg = (t, ok) => { $('msg').className = ok ? 'ok' : 'err'; $('msg').textContent = t; };
+
+  function render(d) {
+    $('plan').textContent = d.plan;
+    $('severity').innerHTML = d.severities.map(s => `<option ${s === 'Major' ? 'selected' : ''}>${s}</option>`).join('');
+    $('priority').innerHTML = d.priorities.map(s => `<option ${s === 'P3' ? 'selected' : ''}>${s}</option>`).join('');
+    const rows = [['Total', d.summary.total]].concat(Object.entries(d.summary.byStatus));
+    $('stats').innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td><b>${v}</b></td></tr>`).join('');
+    const canBulk = d.features.bulkEdit;
+    $('bulk').className = canBulk ? '' : 'locked';
+    $('lockNote').textContent = canBulk ? '' : '(Pro)';
+    ['applyBulk', 'archive', 'bulkStatus'].forEach(id => $(id).disabled = !canBulk);
+  }
+  const load = () => google.script.run.withSuccessHandler(render).withFailureHandler(e => msg(e.message)).getSidebarData();
+
+  $('save').onclick = () => {
+    $('save').disabled = true;
+    google.script.run
+      .withSuccessHandler(id => { msg('Saved ' + id, true); $('title').value = ''; $('steps').value = ''; $('save').disabled = false; load(); })
+      .withFailureHandler(e => { msg(e.message); $('save').disabled = false; })
+      .addBug({ title: $('title').value, steps: $('steps').value, severity: $('severity').value,
+                priority: $('priority').value, assignee: $('assignee').value });
+  };
+  $('applyBulk').onclick = () => google.script.run
+      .withSuccessHandler(n => { msg(n + ' rows updated', true); load(); })
+      .withFailureHandler(e => msg(e.message)).bulkSetStatus($('bulkStatus').value);
+  $('archive').onclick = () => google.script.run
+      .withSuccessHandler(n => { msg(n + ' bugs archived', true); load(); })
+      .withFailureHandler(e => msg(e.message)).archiveClosed();
+  load();
+</script>
+</body>
+</html>
